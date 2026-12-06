@@ -47,7 +47,7 @@ async fn nio_pull(
 ) -> Result<PullResult, String> {
     let guard = state.sdk.lock().await;
     let sdk = guard.as_ref().ok_or("SDK not initialized")?;
-    sdk.pull(&id, |progress| {
+    sdk.pull(&id, move |progress| {
         let _ = app.emit("nio-pull-progress", progress);
     })
     .await
@@ -83,7 +83,7 @@ async fn nio_generate(
 ) -> Result<GenerateSummary, String> {
     let mut guard = state.sdk.lock().await;
     let sdk = guard.as_mut().ok_or("SDK not initialized")?;
-    sdk.generate_stream(&prompt, opts.unwrap_or_default(), |token| {
+    sdk.generate_stream(&prompt, opts.unwrap_or_default(), move |token| {
         let _ = app.emit("nio-token", token);
     })
     .await

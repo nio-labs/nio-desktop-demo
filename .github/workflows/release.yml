@@ -1,0 +1,63 @@
+name: Release Desktop Demo
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-tauri:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ubuntu-22.04
+          - platform: macos-latest
+          - platform: windows-latest
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - name: Checkout nio-desktop-demo
+        uses: actions/checkout@v4
+        with:
+          path: nio-desktop-demo
+
+      - name: Checkout nio-xs (for nioxs-sdk)
+        uses: actions/checkout@v4
+        with:
+          repository: nio-labs/nio-xs
+          path: nio-xs
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Linux dependencies
+        if: matrix.platform == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: Install frontend dependencies
+        working-directory: nio-desktop-demo
+        run: npm ci || npm install
+
+      - name: Build and release Tauri bundle
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: nio-desktop-demo
+          tagName: v__VERSION__
+          releaseName: "Nio Desktop Demo v__VERSION__"
+          releaseBody: "Native desktop demo (Tauri v2 + nioxs-sdk). See assets below for your OS."
+          releaseDraft: false
+          prerelease: false
